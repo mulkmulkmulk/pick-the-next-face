@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick the next face</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Nunito:wght@700;800&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a casting call poster: confident, playful, quick to read on stream.
+IDEA: three casting cards pinned side by side, each printed in its own persona's colours.
+PICTURE: each card's looping video is the hero; photos and the concept sheet sit under it.
+COLOUR and TYPE: warm paper ground; lilac/ink for Nova, navy/cream/gold for Elise, sage/oat/wood for Ilona; each name in its own face, Inter Tight for the rest.
+LAYOUT: modest title row with the live total, three equal columns; under 900px a snap carousel with name tabs.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f3efe8,#15140f);--ink:light-dark(#1d1b16,#efe9dd);--mute:light-dark(#6d675c,#a59e90);--line:light-dark(#d9d2c4,#34312a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,.thumb:focus-visible{outline:3px solid #e2a93b;outline-offset:2px}
+header{padding:clamp(22px,3vw,40px) max(4vw,16px) 14px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between;max-width:1400px;margin:0 auto}
+h1{font:800 clamp(30px,4.4vw,50px)/1.05 Unbounded,sans-serif;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:8px 0 0;color:var(--mute);max-width:60ch}
+.jump{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;text-decoration:none;flex:none}
+.poll{max-width:1400px;margin:0 auto;padding:8px max(4vw,16px) 36px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:20px 40px;align-items:start}
+.poll h2{font:800 clamp(28px,3.4vw,40px)/1.05 Unbounded,sans-serif;margin:0 0 10px}
+.poll p{margin:0 0 10px;color:var(--mute);max-width:52ch}
+.poll a{color:var(--ink);font-weight:700}
+.frame{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -24px rgba(0,0,0,.45)}
+.frame iframe{display:block;width:100%;height:470px;border:0}
+html{scroll-behavior:smooth}
+@media(max-width:900px){.poll{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:none;gap:8px;padding:10px max(4vw,16px) 0;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:0 18px;border-radius:99px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
+.tabs button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,22px);padding:16px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+.card{--f:#000;--t:#fff;--a:#f00;--s:#888;background:var(--f);color:var(--t);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 0 rgba(0,0,0,.05),0 18px 40px -24px rgba(0,0,0,.45);transition:transform .25s,box-shadow .25s;position:relative}
+.card.mine{box-shadow:0 0 0 4px var(--a),0 18px 40px -20px rgba(0,0,0,.5)}
+.c1{--f:#cdbdf2;--t:#17112b;--a:#17112b;--s:#ffffff;--soft:rgba(23,17,43,.12)}
+.c2{--f:#1c2740;--t:#f3ead9;--a:#d6ad5b;--s:#c49a5c;--soft:rgba(243,234,217,.12)}
+.c3{--f:#cfd8c3;--t:#233021;--a:#7a5a3a;--s:#efe6d6;--soft:rgba(35,48,33,.12)}
+.top{padding:20px 22px 14px;display:flex;justify-content:space-between;gap:12px;align-items:start}
+.num{font:600 13px/1 "Inter Tight";opacity:.7;margin-bottom:6px}
+.name{margin:0;line-height:1;font-size:clamp(34px,3.6vw,48px)}
+.c1 .name{font-family:Unbounded,sans-serif;font-weight:800;letter-spacing:-.02em}
+.c2 .name{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:600;font-size:clamp(42px,4.4vw,58px)}
+.c3 .name{font-family:Nunito,sans-serif;font-weight:800}
+.kind{margin:6px 0 0;font-weight:600;opacity:.85}
+.sw{display:flex;gap:5px;flex:none;padding-top:4px}
+.sw i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--soft)}
+.vid{position:relative;aspect-ratio:704/1024;background:#0006;margin:0 14px;border-radius:14px;overflow:hidden}
+.vid video{width:100%;height:100%;object-fit:cover;display:block}
+.snd{position:absolute;right:10px;bottom:10px;min-height:40px;padding:0 14px;border-radius:99px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;font-weight:600;backdrop-filter:blur(6px)}
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 14px 0}
+.thumb{display:block;padding:0;border:0;background:var(--soft);border-radius:10px;overflow:hidden;aspect-ratio:832/1216}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.thumb:hover img{transform:scale(1.05)}
+.sheet{aspect-ratio:1344/756;margin:6px 14px 0;width:calc(100% - 28px);position:relative}
+.sheet span{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.62);color:#fff;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px}
+.body{padding:16px 22px 8px;flex:1}
+.body p{margin:0 0 10px}
+.body ul{margin:0;padding-left:18px;font-size:15px;opacity:.9}
+.body li{margin-bottom:3px}
+.foot{padding:12px 22px 22px}
+.vote{display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;min-height:54px;border-radius:14px;border:2px solid var(--t);background:transparent;color:var(--t);font-weight:700;font-size:17px;transition:background .2s,color .2s}
+.vote:hover:not(:disabled){background:var(--soft)}
+.mine .vote{background:var(--t);color:var(--f)}
+.vote:disabled{opacity:.55;cursor:not-allowed}
+.bar{margin-top:12px;display:none}
+.show .bar{display:block}
+.bar .lab{display:flex;justify-content:space-between;font-weight:600;font-size:14px;margin-bottom:5px}
+.bar .tr{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar .fl{height:100%;width:0;background:var(--a);border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.c1 .bar .fl{background:#17112b}
+footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--mute);font-size:13px}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog::backdrop{background:rgba(10,8,6,.88)}
+.lb{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}
+.lb img{max-width:94vw;max-height:84vh;border-radius:12px;display:block}
+.lb .ctl{display:flex;gap:8px;align-items:center;color:#fff;font-weight:600}
+.lb button{min-width:44px;min-height:44px;border-radius:99px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;padding:0 16px}
+@media(max-width:900px){
+  .tabs{display:flex}
+  .row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(86vw,440px);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(4vw,16px);padding-bottom:28px}
+  .card{scroll-snap-align:start}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.thumb:hover img{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Pick the next face</h1>
+    <p class="lede">Three concepts, one vote each. Watch the clips, open the photos and the concept sheets, then pick your favourite. Then vote at the bottom, no sign-in needed.</p>
+  </div>
+  <a class="jump" href="#vote">Vote now ↓</a>
+</header>
+<nav class="tabs" id="tabs" aria-label="Jump to profile"></nav>
+<main class="row" id="row"></main>
+<section class="poll" id="vote" aria-labelledby="voteH">
+  <div>
+    <h2 id="voteH">Cast your vote</h2>
+    <p>One vote each, no account needed. Pick your favourite in the poll and hit Submit.</p>
+    <p>Poll not showing? <a href="https://strawpoll.com/r/S2P8wvqi" target="_blank" rel="noopener">Open it in a new tab</a> · <a href="https://strawpoll.com/r/S2P8wvqi/results" target="_blank" rel="noopener">See results</a></p>
+  </div>
+  <div class="frame"><iframe src="https://strawpoll.com/r/S2P8wvqi" title="Vote: which concept?"></iframe></div>
+</section>
+<footer>All three are AI-generated concept characters. Videos start muted; tap “Sound on” to hear them.</footer>
+
+<dialog id="lb" aria-label="Photo viewer">
+  <div class="lb">
+    <img id="lbImg" alt="">
+    <div class="ctl"><button id="lbPrev" aria-label="Previous photo">‹</button><span id="lbCap"></span><button id="lbNext" aria-label="Next photo">›</button><button id="lbClose" aria-label="Close">Close</button></div>
+  </div>
+</dialog>
+
+<script>
+{
+
+const P = [
+  {id:1, vv:"2", name:"Nova", kind:"Gamer-fitness girl · 25", sw:["#c8b4f0","#111","#fff"],
+   sig:"Silver-lilac bob with blunt bangs, a tiny star tattoo behind her left ear, bright and playful energy.",
+   scenes:["Morning gym session, mid-laugh","Late-night gaming setup in purple LED glow","Original sci-fi pilot cosplay at a convention","Golden-hour street style with iced coffee"]},
+  {id:2, name:"Elise", kind:"Luxury it girl · 28", sw:["#efe4cf","#b98a55","#1c2740","#d6ad5b"],
+   sig:"Long dark-brunette waves, a small gold pendant, and a calm look that's never too eager.",
+   scenes:["Courtside at a summer grass-court tournament","Harbour terrace at golden hour, yachts behind","Alpine chalet balcony with hot chocolate","Paris café street during fashion week"]},
+  {id:3, name:"Ilona", kind:"Nordic girl-next-door reviewer · 27", sw:["#e9dfcc","#9fb08f","#a9825a"],
+   sig:"Honey-blonde messy bun or low braid, light freckles, round tortoiseshell glasses and a warm, genuine smile.",
+   scenes:["Cosy Scandinavian living room, unboxing a gadget","Bright wood kitchen, pour-over coffee","Snowy Finnish forest path at blue hour","Window desk testing wireless earbuds"]}
+];
+
+const $ = s => document.querySelector(s);
+const row = $("#row"), tabs = $("#tabs");
+const gallery = {}; // id -> [{src,cap}]
+
+row.innerHTML = P.map(p => {
+  const n = p.id;
+  gallery[n] = [1,2,3].map(k => ({src:`media/p${n}-${k}.webp`, cap:`${p.name} · photo ${k} of 4`}))
+    .concat([{src:`media/p${n}-hero.webp`, cap:`${p.name} · concept sheet`}]);
+  return `<article class="card c${n}" id="card${n}" aria-labelledby="nm${n}">
+    <div class="top">
+      <div><div class="num">Concept ${n}</div><h2 class="name" id="nm${n}">${p.name}</h2><p class="kind">${p.kind}</p></div>
+      <div class="sw" aria-label="Colour palette">${p.sw.map(c=>`<i style="background:${c}"></i>`).join("")}</div>
+    </div>
+    <div class="vid">
+      <video src="media/p${n}-video${p.vv||""}.mp4" poster="media/p${n}-poster${p.vv||""}.webp" muted loop playsinline preload="metadata" aria-label="${p.name} video clip"></video>
+      <button class="snd" data-v="${n}" aria-pressed="false">Sound on</button>
+    </div>
+    <div class="pics">${[0,1,2].map(i=>`<button class="thumb" data-g="${n}" data-i="${i}" aria-label="Open ${p.name} photo ${i+1}"><img src="media/p${n}-${i+1}.webp" alt="${p.name}, photo ${i+1}" loading="lazy"></button>`).join("")}</div>
+    <button class="thumb sheet" data-g="${n}" data-i="3" aria-label="Open ${p.name} concept sheet"><img src="media/p${n}-hero.webp" alt="${p.name} concept sheet with five scenes" loading="lazy"><span>Concept sheet</span></button>
+    <div class="body">
+      <p>${p.sig}</p>
+      <ul>${p.scenes.map(s=>`<li>${s}</li>`).join("")}</ul>
+    </div>
+    <div class="foot">
+      <a class="vote" href="#vote">Vote for ${p.name} ↓</a>
+    </div>
+  </article>`;
+}).join("");
+
+tabs.innerHTML = P.map(p => `<button data-tab="${p.id}" aria-current="${p.id===1}">${p.name}</button>`).join("");
+const goTo = n => { const c = $("#card"+n); if (c) c.scrollIntoView({behavior:"smooth", inline:"start", block:"nearest"}); };
+tabs.addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) goTo(+b.dataset.tab); });
+let cur = 1;
+const tabObs = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting && e.intersectionRatio > .6) {
+    cur = +e.target.id.slice(4);
+    for (const b of tabs.children) b.setAttribute("aria-current", String(+b.dataset.tab === cur));
+  }
+}, {root: row, threshold: [.6]});
+document.querySelectorAll(".card").forEach(c => tabObs.observe(c));
+row.addEventListener("keydown", e => {
+  if (getComputedStyle(tabs).display === "none" || $("#lb").open) return;
+  if (e.key === "ArrowRight") goTo(Math.min(3, cur+1));
+  if (e.key === "ArrowLeft") goTo(Math.max(1, cur-1));
+});
+
+// Videos: play while on screen, muted until asked.
+const vids = [...document.querySelectorAll("video")];
+const vidObs = new IntersectionObserver(es => {
+  for (const e of es) { if (e.isIntersecting) e.target.play().catch(()=>{}); else e.target.pause(); }
+}, {threshold: .35});
+vids.forEach(v => vidObs.observe(v));
+row.addEventListener("click", e => {
+  const b = e.target.closest(".snd"); if (!b) return;
+  const v = b.parentElement.querySelector("video");
+  const turnOn = v.muted;
+  vids.forEach(o => { o.muted = true; });
+  document.querySelectorAll(".snd").forEach(o => { o.textContent = "Sound on"; o.setAttribute("aria-pressed","false"); });
+  if (turnOn) { v.muted = false; v.play().catch(()=>{}); b.textContent = "Sound off"; b.setAttribute("aria-pressed","true"); }
+});
+
+// Lightbox
+const lb = $("#lb"), lbImg = $("#lbImg"), lbCap = $("#lbCap");
+let lg = 1, li = 0;
+const show = () => { const g = gallery[lg][li]; lbImg.src = g.src; lbImg.alt = g.cap; lbCap.textContent = g.cap; };
+const step = d => { li = (li + d + 4) % 4; show(); };
+row.addEventListener("click", e => {
+  const t = e.target.closest(".thumb"); if (!t) return;
+  lg = +t.dataset.g; li = +t.dataset.i; show();
+  try { lb.showModal(); } catch { lb.setAttribute("open",""); }
+});
+$("#lbPrev").onclick = () => step(-1);
+$("#lbNext").onclick = () => step(1);
+$("#lbClose").onclick = () => lb.close();
+lb.addEventListener("click", e => { if (e.target === lb) lb.close(); });
+lb.addEventListener("keydown", e => { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+
+}
+</script>
+</body>
+</html>
